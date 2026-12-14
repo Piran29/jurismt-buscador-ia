@@ -13,6 +13,7 @@ from engine import (
     import_pdf, import_trt23_pdf, index_missing_segments, search, source_link_allowed, stats,
     update_document_metadata,
 )
+from sync_sources import sync_catalog, load_catalog, ensure_sync_log
 
 st.set_page_config(page_title="JurisMT | Pesquisa jurisprudencial", page_icon="⚖️",
                    layout="wide", initial_sidebar_state="expanded")
@@ -87,6 +88,35 @@ with st.sidebar:
             except Exception as exc:
                 st.error(f"Importação pela internet indisponível: {exc}")
                 st.info("Baixe o PDF pelo link acima e use o envio de arquivo abaixo.")
+        st.divider()
+        st.markdown("**Atualização automática — fontes oficiais catalogadas**")
+        st.caption("O catálogo inclui apenas PDFs públicos identificados do TJMT. "
+                   "Novas edições exigem validação e inclusão no catálogo. "
+                   "TRT-23 continua com importação manual até existir integração pública permitida.")
+        try:
+            ensure_sync_log(conn)
+            registered = load_catalog()
+            st.caption(f"Fontes cadastradas: **{len(registered)}**. "
+                       "Verificações automáticas dependem do Agendador de Tarefas do computador.")
+            if st.button("Verificar e importar fontes catalogadas", use_container_width=True):
+                with st.spinner("Consultando regras de acesso, baixando PDFs permitidos e importando ementas..."):
+                    reports = sync_catalog(conn, registered)
+                for report in reports:
+                    if report["status"] == "error":
+                        st.warning(f'{report["id"]}: {report["message"]}')
+                    else:
+                        st.info(f'{report["id"]}: {report["status"]}, '
+                                f'{report["inserted"]} novas, {report["duplicates"]} duplicadas.')
+                st.caption("Para incluir os novos trechos na pesquisa semântica, use 'Gerar / atualizar índice de IA'.")
+            log_rows = conn.execute("""SELECT source_id, status, checked_at, message
+                                       FROM sync_sources ORDER BY checked_at DESC LIMIT 5""").fetchall()
+            if log_rows:
+                with st.expander("Histórico recente da sincronização"):
+                    for rec in log_rows:
+                        st.caption(f'{rec["source_id"]} — {rec["status"]} — '
+                                   f'{rec["checked_at"][:19]} UTC — {rec["message"]}')
+        except (ValueError, OSError, KeyError) as exc:
+            st.error(f"Não foi possível carregar o catálogo oficial: {exc}")
         st.divider()
         st.markdown("**Importação de arquivos obtidos de fontes oficiais**")
         kind = st.radio("Origem do PDF", ["TJMT — Ementário Eletrônico", "TRT-23 — Acórdão ou decisão individual"], key="import_origin")
