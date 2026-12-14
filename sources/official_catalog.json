@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "notes": "Catálogo de PDFs públicos oficiais confirmados. Novas edições exigem inclusão após verificação da fonte e autorização de acesso automatizado.",
+  "sources": [
+    {
+      "id": "tjmt-ementario-34-2026",
+      "tribunal": "TJMT",
+      "edition": "34/2026",
+      "url": "https://cms-midia.tjmt.jus.br/dsaportaltjmt/biblioteca-midia/17710000-0aa7-0a58-a0b3-08df2f75a55d/17710000-0aa7-0a58-a22b-08df2f75a55d.pdf"
+    },
+    {
+      "id": "tjmt-ementario-35-2026",
+      "tribunal": "TJMT",
+      "edition": "35/2026",
+      "url": "https://cms-midia.tjmt.jus.br/dsaportaltjmt/biblioteca-midia/108b0000-0aa5-0a58-2eca-08df3a7fe147/108b0000-0aa5-0a58-2fd3-08df3a7fe147.pdf"
+    }
+  ]
+}
