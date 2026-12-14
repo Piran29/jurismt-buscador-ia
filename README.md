@@ -121,3 +121,26 @@ Rode `python -m pytest -q tests` (requer `pytest`) para testar o parser com PDF 
 - **Qualidade:** novos testes sintéticos e workflow GitHub Actions para Pull Requests. Os testes não carregam o modelo de IA completo nem confirmam a extração real dos acervos.
 
 Execute `python -m unittest discover -s tests -v` depois de instalar `requirements-lite.txt` para rodar os testes locais.
+
+
+## v1.3 — sincronização programada de fontes oficiais catalogadas (experimental)
+
+O JurisMT ganhou **sincronização incremental** de um catálogo fechado de PDFs públicos de Ementários TJMT, em `sources/official_catalog.json`. A versão inicial contém as edições 34 e 35 de 2026. **Os endereços são referências oficiais previamente identificadas, mas a possibilidade de download automatizado deve ser confirmada em execução no computador do operador.** O sistema verifica `robots.txt`, limita o tamanho a 55 MB, proíbe redirecionamentos, restringe o domínio, valida PDF e preserva histórico de importações e erros na tabela `sync_sources`. Se o domínio impedir automação, a coleta falhará de forma explícita.
+
+**Importante: essa versão NÃO descobre automaticamente novos Ementários futuros e NÃO sincroniza o TRT-23.** Incluir novas edições requer identificar e validar a URL oficial, verificar a permissão de acesso e adicionar uma nova entrada ao catálogo. O TRT-23 depende de acesso oficial documentado para sincronização em lote; por ora conserva o fluxo manual. Também não existe garantia de acervo integral do TJMT.
+
+**Como usar:** atualize o código, faça backup da pasta `data/`, execute `iniciar_windows.bat` para instalar dependências e acesse a barra lateral, opção **Verificar e importar fontes catalogadas**. Ou pelo terminal (na raiz do repositório):
+
+```cmd
+.venv\Scripts\python.exe sync_sources.py --dry-run
+.venv\Scripts\python.exe sync_sources.py --index
+```
+
+O primeiro comando apenas valida o catálogo. O segundo consulta as fontes catalogadas, importa as que estiverem disponíveis e indexa novos trechos com o modelo local de IA. O histórico fica no banco SQLite local, excluído do Git.
+
+**Agendar no Windows (opt-in):** abra *Agendador de Tarefas* → *Criar Tarefa Básica* → nome "JurisMT — sincronização" → frequência diária → ação *Iniciar um programa* → escolha o caminho completo do arquivo `sincronizar_windows.bat` dentro da pasta do repositório. Escolha um horário em que o computador esteja ligado e conectado à internet. Primeiro execute o .bat manualmente e verifique os logs antes de ativar o agendamento. Não marque execução em máquinas compartilhadas com credenciais amplas. Se a máquina estiver desligada ou sem internet, a atualização não ocorrerá naquele horário.
+
+O processo pode usar CPU e rede para indexar documentos novos; PDFs digitalizados ou edições com formato diferente podem não ser extraídos. O histórico de uma fonte importada não é baixado repetidamente, para evitar tráfego desnecessário. Novas versões de um PDF já catalogado exigem alteração controlada do ID da fonte e nova revisão.
+
+**Testes:** `python -m unittest discover -s tests -v`. Os testes do sincronizador utilizam mocks e não baixam documentos oficiais, portanto uma execução de ponta a ponta com PDFs reais ainda é necessária.
+
